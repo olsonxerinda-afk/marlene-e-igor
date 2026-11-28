@@ -1,0 +1,679 @@
+
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Localizador de Mesas - Marlene e Igor</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+
+body {
+  margin: 0;
+  padding: 20px;
+  background: #f7f5f0;
+  text-align: center;
+  color: #444;
+}
+
+body.locked {
+  overflow: hidden;
+}
+
+.brand-title {
+  color: #b89759;
+  font-size: 32px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  margin: 10px;
+  text-transform: uppercase;
+}
+
+h1 {
+  color: #555;
+  font-size: 17px;
+  font-weight: normal;
+  margin: 0 0 20px;
+}
+
+.search-container {
+  width: 100%;
+  max-width: 500px;
+  margin: 0 auto 20px;
+}
+
+.search-input {
+  width: 100%;
+  padding: 15px 20px;
+  border: 2px solid #b89759;
+  border-radius: 30px;
+  font-size: 16px;
+  outline: none;
+  background: white;
+}
+
+.search-input:focus {
+  box-shadow: 0 0 12px #b8975966;
+}
+
+.status {
+  min-height: 25px;
+  margin-top: 10px;
+  font-weight: bold;
+}
+
+.map-wrapper {
+  position: relative;
+  width: 100%;
+  max-width: 1280px;
+  margin: auto;
+  overflow: hidden;
+  border-radius: 12px;
+  box-shadow: 0 8px 25px #0003;
+}
+
+.map-image {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+#marcadores {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* MARCADORES DAS MESAS */
+
+.pin {
+  position: absolute;
+  width: 5.2%;
+  height: 8%;
+  transform: translate(-50%, -50%);
+  border: 2px solid transparent;
+  border-radius: 8px;
+  opacity: 0;
+  z-index: 5;
+}
+
+.pin.active {
+  opacity: 1;
+  border-color: #ff1010;
+  background: rgba(255, 0, 0, .32);
+  box-shadow: 0 0 18px 6px rgba(255, 0, 0, .8);
+  animation: pulse .7s infinite alternate;
+}
+
+@keyframes pulse {
+  from { scale: 1; }
+  to { scale: 1.12; }
+}
+
+/* TELA DE BLOQUEIO */
+
+.lock-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #f7f5f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.lock-screen.hidden {
+  display: none;
+}
+
+.lock-card {
+  width: 100%;
+  max-width: 380px;
+  background: #fff;
+  border: 1px solid #e5dcc8;
+  border-radius: 16px;
+  padding: 28px 24px;
+  box-shadow: 0 12px 30px rgba(0,0,0,.1);
+}
+
+.lock-badge {
+  display: inline-block;
+  background: #f7f2e6;
+  color: #9a7b3f;
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 5px 10px;
+  border-radius: 20px;
+  margin-bottom: 10px;
+}
+
+.lock-card .brand-title {
+  font-size: 26px;
+  margin: 4px 0;
+}
+
+.lock-sub {
+  color: #666;
+  font-size: 14px;
+  margin: 0 0 18px;
+}
+
+.lock-input {
+  width: 100%;
+  padding: 13px 18px;
+  border: 2px solid #b89759;
+  border-radius: 30px;
+  font-size: 16px;
+  outline: none;
+  text-align: center;
+  background: #fff;
+}
+
+.lock-input:focus {
+  box-shadow: 0 0 12px #b8975966;
+}
+
+.lock-btn {
+  width: 100%;
+  margin-top: 12px;
+  padding: 13px 20px;
+  border: none;
+  border-radius: 30px;
+  background: #b89759;
+  color: #fff;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.lock-err {
+  min-height: 20px;
+  margin: 10px 0 0;
+  color: #d9534f;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.lock-footer-btn {
+  margin-top: 16px;
+  padding: 8px 16px;
+  border: 1px solid #b89759;
+  border-radius: 20px;
+  background: transparent;
+  color: #9a7b3f;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+@media(max-width:600px) {
+  body {
+    padding: 10px;
+  }
+
+  .brand-title {
+    font-size: 22px;
+  }
+
+  h1 {
+    font-size: 14px;
+  }
+
+  .search-input {
+    font-size: 14px;
+  }
+
+  .pin {
+    border-width: 2px;
+  }
+}
+</style>
+</head>
+
+<body class="locked">
+
+<!-- TELA DE ACESSO -->
+
+<div class="lock-screen" id="lockScreen"
+role="dialog" aria-modal="true">
+
+  <div class="lock-card">
+
+    <span class="lock-badge">Acesso restrito</span>
+
+    <div class="brand-title">
+      Cristina e Ussumane
+    </div>
+
+    <p class="lock-sub">
+      Digite o código de acesso para abrir o mapa de mesas.
+    </p>
+
+    <form id="lockForm">
+
+      <input
+        type="password"
+        id="lockCode"
+        class="lock-input"
+        placeholder="Digite o código..."
+        autocomplete="current-password"
+        required
+        autofocus
+      >
+
+      <p class="lock-err" id="lockError"></p>
+
+      <button type="submit" class="lock-btn">
+        Desbloquear
+      </button>
+
+    </form>
+  </div>
+</div>
+
+<!-- CABEÇALHO -->
+
+<div class="brand-title">
+  Marlene e Igor
+</div>
+
+<h1>Localizador de Mesas</h1>
+
+<!-- PESQUISA -->
+
+<div class="search-container">
+
+  <input
+    type="text"
+    id="searchInput"
+    class="search-input"
+    placeholder="Digite o número da mesa..."
+    list="sugestoes"
+    autocomplete="off"
+  >
+
+  <datalist id="sugestoes"></datalist>
+
+  <div id="statusMessage" class="status"></div>
+
+</div>
+
+<!-- MAPA -->
+
+<div class="map-wrapper">
+
+  <img
+    src="WhatsApp Image 2026-11-28 at 12.37.25 PM (2).jpeg"
+    class="map-image"
+    alt="Mapa de localização das mesas"
+  >
+
+  <div id="marcadores"></div>
+
+</div>
+
+<div>
+  <button
+    type="button"
+    id="lockButton"
+    class="lock-footer-btn"
+  >
+    Bloquear ecrã
+  </button>
+</div>
+
+<script>
+
+/* =================================
+   CONFIGURAÇÃO DE ACESSO
+================================= */
+
+const CODIGO_ACESSO = "ACJ2026";
+const CHAVE_DESBLOQUEIO =
+"mapa-mesas-acj2026-unlocked";
+
+const lockScreen =
+document.getElementById("lockScreen");
+
+const lockForm =
+document.getElementById("lockForm");
+
+const lockCode =
+document.getElementById("lockCode");
+
+const lockError =
+document.getElementById("lockError");
+
+const lockButton =
+document.getElementById("lockButton");
+
+
+function atualizarBloqueio(bloqueado) {
+
+  if (bloqueado) {
+
+    try {
+      sessionStorage.removeItem(CHAVE_DESBLOQUEIO);
+    } catch(e) {}
+
+    document.body.classList.add("locked");
+
+    lockScreen.classList.remove("hidden");
+
+    lockCode.value = "";
+
+    lockError.textContent = "";
+
+    setTimeout(() => lockCode.focus(), 50);
+
+  } else {
+
+    try {
+      sessionStorage.setItem(CHAVE_DESBLOQUEIO, "1");
+    } catch(e) {}
+
+    document.body.classList.remove("locked");
+
+    lockScreen.classList.add("hidden");
+
+    lockError.textContent = "";
+
+    setTimeout(() => {
+      document.getElementById("searchInput").focus();
+    }, 50);
+
+  }
+
+}
+
+
+lockForm.addEventListener("submit", function(e) {
+
+  e.preventDefault();
+
+  if (lockCode.value.trim() === CODIGO_ACESSO) {
+
+    atualizarBloqueio(false);
+
+  } else {
+
+    lockError.textContent =
+    "Código incorreto. Tente novamente.";
+
+    lockCode.select();
+
+    lockCode.focus();
+
+  }
+
+});
+
+
+lockButton.addEventListener("click", function() {
+
+  atualizarBloqueio(true);
+
+});
+
+
+let jaDesbloqueado = false;
+
+try {
+  jaDesbloqueado =
+  sessionStorage.getItem(CHAVE_DESBLOQUEIO) === "1";
+} catch(e) {}
+
+atualizarBloqueio(!jaDesbloqueado);
+
+
+/* =================================
+   ELEMENTOS DA PESQUISA
+================================= */
+
+const searchInput =
+document.getElementById("searchInput");
+
+const statusMessage =
+document.getElementById("statusMessage");
+
+const marcadores =
+document.getElementById("marcadores");
+
+const datalist =
+document.getElementById("sugestoes");
+
+
+/* =================================
+   NOVO MAPA - COORDENADAS
+
+   Imagem original: 1078 x 695
+
+   Cada mesa contém:
+   [número, posição X, posição Y]
+
+   As posições são medidas a partir
+   da imagem original.
+================================= */
+
+const larguraOriginal = 1078;
+const alturaOriginal = 695;
+
+
+const mesas = [
+
+  /* PARTE SUPERIOR ESQUERDA */
+
+  [23, 90, 84],
+  [9, 176, 84],
+  [3, 240, 84],
+  [7, 305, 84],
+  [5, 367, 84],
+  [1, 414, 92],
+
+  /* PARTE SUPERIOR DIREITA */
+
+  [2, 675, 103],
+  [6, 742, 91],
+  [8, 819, 84],
+  [14, 886, 84],
+  [22, 943, 84],
+  [24, 1002, 86],
+
+  /* CÍRCULOS DO MEIO - ESQUERDA */
+
+  [21, 90, 261],
+  [15, 199, 261],
+  [11, 321, 261],
+  [3, 414, 261],
+
+  /* CÍRCULOS DO MEIO - DIREITA */
+
+  [12, 751, 261],
+  [16, 884, 261],
+  [18, 1002, 261],
+
+  /* PARTE INFERIOR ESQUERDA */
+
+  [37, 54, 378],
+  [35, 145, 378],
+  [27, 222, 378],
+  [29, 278, 378],
+  [31, 278, 471],
+  [25, 365, 378],
+
+  /* PARTE INFERIOR DIREITA */
+
+  [33, 751, 378],
+  [28, 835, 378],
+  [30, 835, 471],
+  [32, 910, 378],
+  [34, 968, 378],
+  [36, 968, 471],
+  [38, 1040, 378]
+
+];
+
+
+/* =================================
+   CRIAR MARCADORES AUTOMATICAMENTE
+================================= */
+
+mesas.forEach(([numero, x, y], indice) => {
+
+  const pin = document.createElement("div");
+
+  pin.className = "pin";
+
+  pin.dataset.numero = numero;
+
+  pin.id = "mesa-" + numero + "-" + indice;
+
+  pin.style.left =
+  (x / larguraOriginal * 100) + "%";
+
+  pin.style.top =
+  (y / alturaOriginal * 100) + "%";
+
+  marcadores.appendChild(pin);
+
+});
+
+
+/* =================================
+   CRIAR SUGESTÕES DE MESAS
+================================= */
+
+[...new Set(mesas.map(m => m[0]))]
+
+.sort((a, b) => a - b)
+
+.forEach(numero => {
+
+  const option = document.createElement("option");
+
+  option.value = "Mesa " + numero;
+
+  datalist.appendChild(option);
+
+});
+
+
+/* =================================
+   NORMALIZAR TEXTO
+================================= */
+
+function normalizar(texto) {
+
+  return texto.toLowerCase()
+
+  .normalize("NFD")
+
+  .replace(/[\u0300-\u036f]/g, "")
+
+  .replace(/^mesa\s*/i, "")
+
+  .replace(/\s/g, "")
+
+  .trim();
+
+}
+
+
+/* =================================
+   PESQUISAR MESA
+================================= */
+
+function pesquisarMesa() {
+
+  const pesquisa = normalizar(searchInput.value);
+
+  /* REMOVER DESTAQUES ANTERIORES */
+
+  document.querySelectorAll(".pin").forEach(pin => {
+
+    pin.classList.remove("active");
+
+  });
+
+  statusMessage.textContent = "";
+
+  if (pesquisa === "") return;
+
+
+  /* VALIDAR NÚMERO */
+
+  if (!/^\d+$/.test(pesquisa)) {
+
+    statusMessage.style.color = "#d9534f";
+
+    statusMessage.textContent =
+    "Digite apenas o número da mesa.";
+
+    return;
+
+  }
+
+
+  const numero = Number(pesquisa);
+
+
+  /* PROCURAR MESA */
+
+  const encontradas = document.querySelectorAll(
+    '.pin[data-numero="' + numero + '"]'
+  );
+
+
+  if (encontradas.length === 0) {
+
+    statusMessage.style.color = "#d9534f";
+
+    statusMessage.textContent =
+    "Mesa não encontrada no mapa.";
+
+    return;
+
+  }
+
+
+  /* DESTACAR MESA */
+
+  encontradas.forEach(pin => {
+
+    pin.classList.add("active");
+
+  });
+
+
+  statusMessage.style.color = "#198754";
+
+  statusMessage.textContent =
+  "Mesa " + numero + " localizada com sucesso!";
+
+}
+
+
+/* =================================
+   EVENTOS DE PESQUISA
+================================= */
+
+searchInput.addEventListener(
+  "input",
+  pesquisarMesa
+);
+
+searchInput.addEventListener(
+  "change",
+  pesquisarMesa
+);
+
+</script>
+
+</body>
+</html>
